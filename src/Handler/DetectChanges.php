@@ -9,13 +9,15 @@ namespace JardisSupport\Data\Handler;
  *
  * Snapshot contains scalar representations (DateTime as string, BackedEnum as value).
  * Current property values are converted to the same representation before comparison.
+ * A decimal column counts as changed only when the amount differs, not its spelling ("5" and "5.00").
  */
 class DetectChanges
 {
     public function __construct(
         private readonly GetSnapshot $getSnapshot,
         private readonly GetPropertyValue $getPropertyValue,
-        private readonly ToSnapshotValue $toSnapshotValue = new ToSnapshotValue()
+        private readonly ToSnapshotValue $toSnapshotValue = new ToSnapshotValue(),
+        private readonly IsSameDecimal $isSameDecimal = new IsSameDecimal()
     ) {
     }
 
@@ -39,7 +41,10 @@ class DetectChanges
             $currentValue = ($this->getPropertyValue)($entity, (string) $columnName);
             $comparableValue = ($this->toSnapshotValue)($currentValue);
 
-            if ($comparableValue !== $originalValue) {
+            if (
+                $comparableValue !== $originalValue
+                && !($this->isSameDecimal)($entity, (string) $columnName, $comparableValue, $originalValue)
+            ) {
                 $changes[$columnName] = $comparableValue;
             }
         }
