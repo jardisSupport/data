@@ -16,6 +16,7 @@ use JardisSupport\Data\Handler\GetSnapshot;
 use JardisSupport\Data\Handler\HydrateAggregate;
 use JardisSupport\Data\Handler\HydrateEntity;
 use JardisSupport\Data\Handler\IsHydratableColumn;
+use JardisSupport\Data\Handler\IsSameDecimal;
 use JardisSupport\Data\Handler\LoadMultiple;
 use JardisSupport\Data\Handler\MergeSnapshot;
 use JardisSupport\Data\Handler\SetPropertyValue;
@@ -302,7 +303,8 @@ class Hydration implements HydrationInterface
         return $this->detectChanges ??= new DetectChanges(
             $this->getGetSnapshot(),
             $this->getGetPropertyValue(),
-            $this->getToSnapshotValue()
+            $this->getToSnapshotValue(),
+            new IsSameDecimal($this->getColumnNameToPropertyName())
         );
     }
 

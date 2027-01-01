@@ -19,7 +19,7 @@ Three focused services for entity hydration and DTO mapping in PHP: **Hydration*
 - **Snapshot Merge** — `mergeSnapshot()` is the counterpart of `apply()`: it merges column values into the snapshot only (filtered and type-cast as by `hydrate()`), property values and other snapshot columns stay — e.g. to record a read basis without overwriting the entity
 - **Automatic Snapshots** — a snapshot is taken on every hydration call to establish the baseline for change detection. Snapshot keys are the original DB column names — used as source of truth for `toArray()`, `aggregateToArray()`, and `diff()`
 - **Value-Based Detection** — `toArray()` and `diff()` automatically distinguish DB columns from relations by value type — no attributes required
-- **Change Tracking** — field-level diff between current property values and the snapshot via `getChanges()`
+- **Change Tracking** — field-level diff between current property values and the snapshot via `getChanges()`; in a `#[Column]` of type `decimal`/`numeric` the amount counts, not its spelling (`'5'` and `'5.00'` are no change)
 - **Entity Cloning** — `clone()` for flat entity clone (DB columns), `cloneAggregate()` for deep clone including nested objects
 - **Batch Loading** — `loadMultiple()` hydrates an array of database rows into an array of entities efficiently
 - **Field Mapping** — `toColumns()` and `fromColumns()` rename array keys between domain and database names using an explicit map; `fromAggregate()` maps hierarchical arrays with per-entity mappings and filters unmapped keys

@@ -12,7 +12,10 @@ use JardisSupport\Data\Handler\GetSnapshot;
 use JardisSupport\Data\Handler\HydrateAggregate;
 use JardisSupport\Data\Handler\SetSnapshot;
 use JardisSupport\Data\Handler\TypeCaster;
+use JardisSupport\Data\Hydration;
 use JardisSupport\Data\Tests\Unit\Fixtures\Counter;
+use JardisSupport\Data\Tests\Unit\Fixtures\Price;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -361,5 +364,51 @@ class DetectChangesTest extends TestCase
         $changes = $this->detectChanges->__invoke($entity);
 
         $this->assertEmpty($changes);
+    }
+
+    #[DataProvider('decimalSpellings')]
+    public function testComparesDecimalColumnsByAmount(
+        string $column,
+        ?string $before,
+        ?string $after,
+        bool $isChange
+    ): void {
+        $hydration = new Hydration();
+        $expected = $isChange ? [$column => $after] : [];
+
+        $applied = $hydration->hydrate(new Price(), [$column => $before]);
+        $hydration->apply($applied, [$column => $after]);
+
+        $merged = $hydration->hydrate(new Price(), [$column => $after]);
+        $hydration->mergeSnapshot($merged, [$column => $before]);
+
+        $this->assertSame($expected, $hydration->getChanges($applied));
+        $this->assertSame($expected, $hydration->getChanges($merged));
+    }
+
+    /**
+     * @return array<string, array{string, ?string, ?string, bool}>
+     */
+    public static function decimalSpellings(): array
+    {
+        return [
+            'zeros added' => ['amount', '5', '5.00', false],
+            'zeros dropped' => ['amount', '5.00', '5', false],
+            'numeric, upper case type' => ['tax_rate', '19', '19.0', false],
+            'leading zeros' => ['amount', '007.50', '7.5', false],
+            'negative zero' => ['amount', '-0.00', '0', false],
+            'negative amount' => ['amount', '-5.10', '-5.1', false],
+            'integer zeros count' => ['amount', '500', '5', true],
+            'sign differs' => ['amount', '-5', '5.00', true],
+            'further digit' => ['amount', '5.00', '5.001', true],
+            'beyond float precision' => ['amount', '12345678901234567.89', '12345678901234567.90', true],
+            'exponent' => ['amount', '500', '5e2', true],
+            'empty string' => ['amount', '0', '', true],
+            'from null' => ['amount', null, '0', true],
+            'to null' => ['amount', '0', null, true],
+            'trailing newline' => ['amount', '5', "5\n", true],
+            'varchar column' => ['label', '5.00', '5', true],
+            'no column attribute' => ['plain', '5.00', '5', true],
+        ];
     }
 }
