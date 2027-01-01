@@ -77,6 +77,9 @@ $fm->fromAggregate(array $data, callable $mapProvider, string $entity): array
 - Class property + array value → skip (ONE-relation)
 - **< v1.7.1:** `hydrateAggregate()` put a relation key delivered as `null` into the snapshot, so `toArray()` and `getChanges()` listed it as a column.
 
+## DECIMAL COMPARISON (since v1.7.2)
+`getChanges()`/`getChangedFields()`: at a property with `#[Column]` type `decimal` or `numeric`, two plain decimal strings of the same amount are no change (`'5'` = `'5.00'`, `'007.50'` = `'7.5'`, `'-0.00'` = `'0'`), compared as text without precision loss. Everything else stays strict: exponent, empty string, `null`, non-string values, other column types. `getChanges()` decides only: property, snapshot and `toArray()` keep their spelling. Was it the only field, the change set is empty, as for an identical value. `diff()` still compares strictly.
+
 ## WIRE PROJECTION
 `ProjectWire` (PHP → JSON wire, counterpart to `TypeCaster`): `(new ProjectWire())($payload, $typeMap)` with formats `date` | `date-time` | `time` or a nested map. Wire values are UTC: a `date-time` `DateTimeInterface` is **converted to UTC** before formatting (since v1.4.0; earlier its wall clock was read as UTC; the caller's object is never modified), strings without offset are read as UTC, strings with offset are converted. `date`/`time` objects keep their own wall clock. Zero-dates/empty/unparsable → `null`; unmapped keys pass through.
 
