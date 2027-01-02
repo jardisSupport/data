@@ -260,7 +260,7 @@ class ProjectWireTest extends TestCase
             'float' => [1.5],
             'text' => ['yes'],
             'empty string' => [''],
-            'array' => [[1]],
+            'record' => [['active' => 1]],
         ];
     }
 
@@ -319,5 +319,15 @@ class ProjectWireTest extends TestCase
             ],
             $result
         );
+    }
+
+    public function testBooleanFormatAppliesToEveryEntryOfAList(): void
+    {
+        $result = ($this->projectWire)(
+            ['flags' => [1, '0', true, null, 'yes'], 'none' => []],
+            ['flags' => 'boolean', 'none' => 'boolean']
+        );
+
+        $this->assertSame(['flags' => [true, false, true, null, null], 'none' => []], $result);
     }
 }
