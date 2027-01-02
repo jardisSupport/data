@@ -15,7 +15,7 @@ use Exception;
  * Counterpart to TypeCaster (DB → PHP): this handler goes PHP → wire.
  * A type map names, per payload key, the wire format ('date', 'date-time',
  * 'time', 'boolean') or, for a child, a nested map. Keys not in the map pass
- * through.
+ * through. A list under a date or time format is projected entry by entry.
  *
  * Wire values are UTC: a 'date-time' DateTimeInterface is converted to UTC
  * before formatting (the caller's object is never modified); strings without
@@ -75,6 +75,10 @@ class ProjectWire
 
         if ($spec === 'boolean') {
             return $this->boolean($value);
+        }
+
+        if (is_array($value) && array_is_list($value)) {
+            return array_map(fn(mixed $item): mixed => $this->project($item, $spec), $value);
         }
 
         if (!is_string($value) && !$value instanceof DateTimeInterface) {
