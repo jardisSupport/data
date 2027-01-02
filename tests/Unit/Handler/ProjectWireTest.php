@@ -260,7 +260,7 @@ class ProjectWireTest extends TestCase
             'float' => [1.5],
             'text' => ['yes'],
             'empty string' => [''],
-            'array' => [[1]],
+            'record' => [['active' => 1]],
         ];
     }
 
@@ -294,5 +294,40 @@ class ProjectWireTest extends TestCase
         $this->assertTrue($result['flag']);
         $this->assertSame(1, $result['count']);
         $this->assertSame('2024-01-15', $result['on']);
+    }
+
+    public function testTemporalFormatAppliesToEveryEntryOfAList(): void
+    {
+        $berlin = new DateTimeZone('Europe/Berlin');
+
+        $result = ($this->projectWire)(
+            [
+                'days' => [new DateTimeImmutable('2024-01-15', $berlin), '2024-01-16 10:00:00', null],
+                'moments' => [new DateTimeImmutable('2024-01-15 14:30:45', $berlin)],
+                'times' => ['10:00:00.5'],
+                'none' => [],
+            ],
+            ['days' => 'date', 'moments' => 'date-time', 'times' => 'time', 'none' => 'date']
+        );
+
+        $this->assertSame(
+            [
+                'days' => ['2024-01-15', '2024-01-16', null],
+                'moments' => ['2024-01-15T13:30:45+00:00'],
+                'times' => ['10:00:00'],
+                'none' => [],
+            ],
+            $result
+        );
+    }
+
+    public function testBooleanFormatAppliesToEveryEntryOfAList(): void
+    {
+        $result = ($this->projectWire)(
+            ['flags' => [1, '0', true, null, 'yes'], 'none' => []],
+            ['flags' => 'boolean', 'none' => 'boolean']
+        );
+
+        $this->assertSame(['flags' => [true, false, true, null, null], 'none' => []], $result);
     }
 }
